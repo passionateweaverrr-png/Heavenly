@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Heavenly — música · conexión · cielo</title>
+  <meta name="description" content="Conecta tu Spotify, descubre tus stats, encuentra almas con los mismos gustos y comparte el cielo que ves hoy.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #080b14;
+  --bg2: #0d1120;
+  --bg3: #111827;
+  --surface: #151c2e;
+  --surface2: #1a2236;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --text: #e8eaf0;
+  --text2: rgba(232,234,240,0.55);
+  --text3: rgba(232,234,240,0.28);
+  --purple: #a78bfa;
+  --purple2: rgba(167,139,250,0.15);
+  --purple3: rgba(167,139,250,0.08);
+  --green: #34d399;
+  --blue: #60a5fa;
+  --amber: #fbbf24;
+  --font-display: 'Bebas Neue', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+  --font-mono: 'DM Mono', monospace;
+  --r: 10px;
+  --r2: 14px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg); color: var(--text); font-family: var(--font-body); font-size: 15px; line-height: 1.6; min-height: 100vh; overflow-x: hidden; }
+.screen { display: none; min-height: 100vh; }
+.screen.active { display: block; }
+
+/* LANDING */
+.landing-bg {
+  min-height: 100vh;
+  background: radial-gradient(ellipse at 20% 50%, rgba(167,139,250,0.08) 0%, transparent 60%),
+              radial-gradient(ellipse at 80% 20%, rgba(96,165,250,0.06) 0%, transparent 50%),
+              var(--bg);
+  display: flex; align-items: center; justify-content: center;
+  position: relative; overflow: hidden;
+}
+#stars-canvas { position: absolute; inset: 0; pointer-events: none; }
+.landing-content {
+  position: relative; z-index: 2; text-align: center;
+  padding: 2rem; max-width: 600px; animation: fadeUp 0.8s ease both;
+}
+@keyframes fadeUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+.landing-eyebrow { font-family: var(--font-mono); font-size: 11px; letter-spacing: 4px; color: var(--purple); text-transform: uppercase; margin-bottom: 0.5rem; }
+.landing-logo { font-family: var(--font-display); font-size: clamp(72px, 14vw, 120px); letter-spacing: 12px; color: var(--text); line-height: 1; margin-bottom: 0.4rem; }
+.landing-tagline { font-family: var(--font-mono); font-size: 12px; letter-spacing: 3px; color: var(--text3); margin-bottom: 1.5rem; }
+.landing-desc { font-size: 15px; color: var(--text2); line-height: 1.7; margin-bottom: 2rem; }
+.btn-spotify {
+  display: inline-flex; align-items: center; gap: 10px;
+  background: #1DB954; color: white; border: none; border-radius: 28px;
+  padding: 14px 32px; font-family: var(--font-body); font-size: 15px; font-weight: 500;
+  cursor: pointer; transition: transform 0.2s, opacity 0.2s;
+}
+.btn-spotify:hover { opacity: 0.88; transform: translateY(-1px); }
+.btn-demo {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: none; color: var(--text3); border: 0.5px solid var(--border2); border-radius: 28px;
+  padding: 12px 28px; font-family: var(--font-body); font-size: 14px;
+  cursor: pointer; transition: all 0.2s; margin-top: 10px;
+}
+.btn-demo:hover { color: var(--text2); border-color: var(--border2); background: var(--surface); }
+.connect-stack { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-bottom: 0.5rem; }
+.landing-pills { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 1.8rem; }
+.pill { background: var(--surface); border: 0.5px solid var(--border2); border-radius: 20px; padding: 6px 14px; font-size: 12px; color: var(--text2); }
+.landing-note { margin-top: 1.5rem; font-size: 11px; color: var(--text3); font-family: var(--font-mono); }
+.landing-note code { color: var(--purple); background: var(--purple3); padding: 1px 5px; border-radius: 4px; }
+.landing-error {
+  background: rgba(248,113,113,0.1); border: 0.5px solid rgba(248,113,113,0.3);
+  border-radius: var(--r); padding: 10px 16px; font-size: 13px; color: #fca5a5;
+  margin-top: 1rem; max-width: 400px;
+}
+
+/* Last.fm form */
+.lfm-form { display: none; flex-direction: column; gap: 8px; max-width: 300px; margin: 0 auto; }
+.lfm-form.visible { display: flex; }
+.lfm-input {
+  background: rgba(255,255,255,0.07); border: 0.5px solid var(--border2);
+  border-radius: var(--r); padding: 11px 14px; font-size: 14px; color: var(--text);
+  font-family: var(--font-body); outline: none; transition: border-color 0.2s;
+}
+.lfm-input::placeholder { color: var(--text3); }
+.lfm-input:focus { border-color: var(--purple); }
+.btn-lfm-go {
+  background: rgba(220,20,60,0.85); color: #fff; border: none; border-radius: 28px;
+  padding: 12px 28px; font-size: 14px; font-weight: 600; cursor: pointer;
+  font-family: var(--font-body); transition: opacity 0.2s;
+}
+.btn-lfm-go:hover { opacity: 0.85; }
+.btn-back { background: none; border: none; color: var(--text3); font-size: 12px; cursor: pointer; font-family: var(--font-body); text-decoration: underline; }
+.btn-lfm-show {
+  display: inline-flex; align-items: center; gap: 10px;
+  background: rgba(220,20,60,0.12); color: #f87171;
+  border: 0.5px solid rgba(220,20,60,0.3); border-radius: 28px;
+  padding: 13px 28px; font-size: 14px; font-weight: 500;
+  cursor: pointer; transition: all 0.2s; font-family: var(--font-body);
+}
+.btn-lfm-show:hover { background: rgba(220,20,60,0.2); }
+
+/* LOADING */
+.loading-wrap { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; text-align: center; padding: 2rem; }
+.loading-orb { width: 64px; height: 64px; border-radius: 50%; border: 2px solid var(--purple2); border-top-color: var(--purple); animation: spin 0.9s linear infinite; margin-bottom: 0.5rem; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-title { font-family: var(--font-display); font-size: 28px; letter-spacing: 3px; color: var(--text); }
+.loading-step { font-size: 13px; color: var(--text3); font-family: var(--font-mono); min-height: 20px; }
+.loading-bar-wrap { width: 240px; height: 2px; background: var(--surface2); border-radius: 2px; overflow: hidden; margin-top: 0.5rem; }
+.loading-bar { height: 100%; background: var(--purple); border-radius: 2px; width: 0%; transition: width 0.5s ease; }
+
+/* APP HEADER */
+.app-header {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(8,11,20,0.92); backdrop-filter: blur(12px);
+  border-bottom: 0.5px solid var(--border);
+  display: flex; align-items: center; gap: 1rem; padding: 0 1.5rem; height: 56px;
+}
+.app-logo { font-family: var(--font-display); font-size: 20px; letter-spacing: 4px; color: var(--text); flex-shrink: 0; }
+.app-nav { display: flex; gap: 2px; flex: 1; justify-content: center; }
+.nav-btn { display: flex; align-items: center; gap: 6px; background: none; border: none; border-radius: 20px; padding: 7px 14px; font-family: var(--font-body); font-size: 13px; color: var(--text3); cursor: pointer; transition: all 0.2s; }
+.nav-btn:hover { color: var(--text2); background: var(--surface); }
+.nav-btn.active { background: var(--purple2); color: var(--purple); }
+.app-user { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.user-av { width: 30px; height: 30px; border-radius: 50%; background: var(--purple2); color: var(--purple); font-size: 11px; font-weight: 500; display: flex; align-items: center; justify-content: center; background-size: cover; }
+.user-name { font-size: 13px; color: var(--text2); }
+.btn-logout { background: none; border: 0.5px solid var(--border); border-radius: 8px; padding: 5px 8px; color: var(--text3); cursor: pointer; display: flex; align-items: center; transition: all 0.2s; }
+.btn-logout:hover { color: var(--text2); border-color: var(--border2); }
+
+/* APP MAIN */
+.app-main { max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+.tab { display: none; animation: fadeUp 0.3s ease both; }
+.tab.active { display: block; }
+
+/* SHARED */
+.section-label { font-family: var(--font-mono); font-size: 10px; letter-spacing: 2px; color: var(--text3); text-transform: uppercase; margin-bottom: 1rem; margin-top: 2rem; }
+.section-header { margin-bottom: 1.5rem; }
+.tab-title { font-family: var(--font-display); font-size: 32px; letter-spacing: 2px; color: var(--text); margin-bottom: 0.3rem; }
+.tab-sub { font-size: 13px; color: var(--text3); max-width: 500px; }
+.filter-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1.5rem; }
+.filter-btn { background: var(--surface); border: 0.5px solid var(--border); border-radius: 20px; padding: 6px 14px; font-family: var(--font-body); font-size: 12px; color: var(--text3); cursor: pointer; transition: all 0.2s; }
+.filter-btn:hover { color: var(--text2); border-color: var(--border2); }
+.filter-btn.active { background: var(--purple2); border-color: rgba(167,139,250,0.3); color: var(--purple); }
+
+/* STATS */
+.stats-profile-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--r2); padding: 1.5rem; display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+.spc-left { display: flex; align-items: center; gap: 1rem; }
+.spc-av { width: 56px; height: 56px; border-radius: 50%; background: var(--purple2); color: var(--purple); font-size: 18px; font-weight: 500; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background-size: cover; }
+.spc-name { font-family: var(--font-display); font-size: 24px; letter-spacing: 2px; color: var(--text); margin-bottom: 2px; }
+.spc-meta { font-size: 12px; color: var(--text3); font-family: var(--font-mono); }
+.spc-badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.badge { background: var(--surface2); border: 0.5px solid var(--border2); border-radius: 6px; padding: 3px 9px; font-size: 11px; color: var(--text2); font-family: var(--font-mono); }
+.badge.purple { background: var(--purple2); border-color: rgba(167,139,250,0.25); color: var(--purple); }
+.badge.green { background: rgba(52,211,153,0.1); border-color: rgba(52,211,153,0.25); color: var(--green); }
+.persona-chip { display: flex; align-items: center; gap: 12px; background: var(--purple3); border: 0.5px solid rgba(167,139,250,0.15); border-radius: var(--r); padding: 12px 16px; }
+.persona-emoji { font-size: 28px; line-height: 1; }
+.persona-name { font-size: 14px; font-weight: 500; color: var(--text); }
+.persona-sub { font-size: 12px; color: var(--text3); }
+.stats-numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 1.5rem; }
+.stat-box { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--r); padding: 1rem; text-align: center; }
+.stat-box-num { font-family: var(--font-display); font-size: 32px; letter-spacing: 1px; color: var(--text); line-height: 1; }
+.stat-box-label { font-size: 11px; color: var(--text3); margin-top: 4px; font-family: var(--font-mono); }
+.stat-box-sub { font-size: 11px; color: var(--purple); margin-top: 2px; }
+.stats-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 0.5rem; }
+@media (max-width: 600px) { .stats-two-col { grid-template-columns: 1fr; } }
+.genre-cloud { display: flex; flex-wrap: wrap; gap: 7px; }
+.genre-pill { border-radius: 16px; padding: 5px 12px; font-size: 12px; cursor: default; }
+.genre-pill.top { background: var(--purple2); border: 0.5px solid rgba(167,139,250,0.25); color: var(--purple); }
+.genre-pill.mid { background: var(--surface); border: 0.5px solid var(--border); color: var(--text2); }
+.genre-pill.low { background: transparent; border: 0.5px solid var(--border); color: var(--text3); }
+.week-chart { display: flex; align-items: flex-end; gap: 6px; height: 80px; padding-top: 8px; }
+.week-bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+.week-bar { width: 100%; border-radius: 3px 3px 0 0; background: var(--purple2); border: 0.5px solid rgba(167,139,250,0.2); min-height: 4px; }
+.week-bar.peak { background: var(--purple); border-color: transparent; }
+.week-day { font-size: 10px; color: var(--text3); font-family: var(--font-mono); }
+.tracks-table { display: flex; flex-direction: column; gap: 0; margin-bottom: 0.5rem; }
+.track-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 0.5px solid var(--border); }
+.track-row:last-child { border-bottom: none; }
+.track-num { font-size: 12px; color: var(--text3); font-family: var(--font-mono); width: 20px; text-align: right; flex-shrink: 0; }
+.track-icon { width: 38px; height: 38px; border-radius: 7px; background: var(--surface2); display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; background-size: cover; }
+.track-info { flex: 1; min-width: 0; }
+.track-name { font-size: 13px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.track-artist { font-size: 11px; color: var(--text3); }
+.track-plays { font-size: 11px; color: var(--text3); font-family: var(--font-mono); flex-shrink: 0; }
+.track-bar-wrap { width: 70px; height: 3px; background: var(--surface2); border-radius: 2px; flex-shrink: 0; }
+.track-bar-fill { height: 100%; border-radius: 2px; background: var(--purple); }
+.artists-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 12px; margin-bottom: 0.5rem; }
+.artist-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--r); padding: 14px 10px; text-align: center; transition: border-color 0.2s, background 0.2s; }
+.artist-card:hover { border-color: var(--border2); background: var(--surface2); }
+.artist-av { width: 48px; height: 48px; border-radius: 50%; margin: 0 auto 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 500; background-size: cover; }
+.artist-name { font-size: 12px; font-weight: 500; color: var(--text); }
+.artist-plays { font-size: 10px; color: var(--text3); font-family: var(--font-mono); }
+
+/* DISCOVER */
+.users-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.user-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--r2); padding: 1.2rem; cursor: pointer; transition: border-color 0.2s, background 0.2s; }
+.user-card:hover { border-color: var(--border2); background: var(--surface2); }
+.uc-header { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.uc-av { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 500; flex-shrink: 0; }
+.uc-name { font-size: 14px; font-weight: 500; color: var(--text); }
+.uc-city { font-size: 11px; color: var(--text3); }
+.uc-pct { margin-left: auto; text-align: right; flex-shrink: 0; }
+.uc-pct-num { font-family: var(--font-display); font-size: 26px; line-height: 1; }
+.uc-pct-label { font-size: 9px; color: var(--text3); font-family: var(--font-mono); letter-spacing: 1px; }
+.uc-genres { font-size: 11px; color: var(--text3); margin-bottom: 8px; }
+.uc-bar-wrap { height: 3px; background: var(--surface2); border-radius: 2px; }
+.uc-bar-fill { height: 100%; border-radius: 2px; transition: width 0.4s ease; }
+
+.profile-modal { background: var(--surface); border: 0.5px solid var(--border2); border-radius: var(--r2); padding: 1.5rem; animation: fadeUp 0.25s ease; }
+.profile-modal.hidden { display: none; }
+.modal-back { display: inline-flex; align-items: center; gap: 6px; background: none; border: none; color: var(--text3); font-family: var(--font-body); font-size: 13px; cursor: pointer; margin-bottom: 1.2rem; padding: 0; transition: color 0.2s; }
+.modal-back:hover { color: var(--text2); }
+.pm-top { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+.pm-av { width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 500; flex-shrink: 0; }
+.pm-name { font-family: var(--font-display); font-size: 28px; letter-spacing: 2px; color: var(--text); }
+.pm-city { font-size: 12px; color: var(--text3); font-family: var(--font-mono); }
+.pm-pct-badge { margin-left: auto; background: var(--purple2); border: 0.5px solid rgba(167,139,250,0.3); border-radius: 8px; padding: 8px 16px; text-align: center; flex-shrink: 0; }
+.pm-pct-num { font-family: var(--font-display); font-size: 36px; color: var(--purple); line-height: 1; }
+.pm-pct-lbl { font-size: 10px; color: var(--text3); font-family: var(--font-mono); letter-spacing: 1px; }
+.pm-section { margin-bottom: 1.2rem; }
+.pm-section-title { font-family: var(--font-mono); font-size: 10px; letter-spacing: 2px; color: var(--text3); text-transform: uppercase; margin-bottom: 8px; }
+.pm-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.pm-tag { background: var(--purple2); border: 0.5px solid rgba(167,139,250,0.2); border-radius: 14px; padding: 4px 12px; font-size: 12px; color: var(--purple); }
+.pm-tag.neutral { background: var(--surface2); border-color: var(--border); color: var(--text2); }
+.pm-notice { display: flex; align-items: center; gap: 10px; background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--r); padding: 12px 14px; margin-top: 1.2rem; font-size: 12px; color: var(--text3); }
+
+/* CURIOSIDADES */
+.curio-list { display: flex; flex-direction: column; gap: 12px; }
+.curio-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--r2); padding: 1.3rem; transition: border-color 0.2s; }
+.curio-card:hover { border-color: var(--border2); }
+.curio-tag { display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-mono); font-size: 9px; letter-spacing: 2px; text-transform: uppercase; padding: 3px 9px; border-radius: 8px; margin-bottom: 10px; }
+.curio-title { font-size: 15px; font-weight: 500; color: var(--text); margin-bottom: 6px; line-height: 1.4; }
+.curio-body { font-size: 13px; color: var(--text2); line-height: 1.7; margin-bottom: 10px; }
+.curio-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.curio-source { font-size: 10px; color: var(--text3); font-family: var(--font-mono); }
+.curio-artist-link { font-size: 11px; color: var(--purple); font-family: var(--font-mono); background: var(--purple3); border-radius: 6px; padding: 3px 8px; }
+
+/* CIELO */
+.sky-hero { text-align: center; padding: 1rem 0 2rem; }
+.sky-title { font-family: var(--font-display); font-size: 52px; letter-spacing: 6px; color: var(--text); margin-bottom: 8px; }
+.sky-subtitle { font-size: 14px; color: var(--text3); max-width: 420px; margin: 0 auto; line-height: 1.7; }
+.sky-upload-zone { margin-bottom: 1.5rem; }
+.sky-drop { border: 1.5px dashed var(--border2); border-radius: var(--r2); padding: 3rem 2rem; text-align: center; cursor: pointer; transition: border-color 0.2s, background 0.2s; }
+.sky-drop:hover { border-color: rgba(167,139,250,0.4); background: var(--purple3); }
+.sky-drop.drag-over { border-color: var(--purple); background: var(--purple2); }
+.sky-drop-icon { color: var(--text3); margin-bottom: 12px; }
+.sky-drop-label { font-size: 15px; color: var(--text2); font-weight: 500; margin-bottom: 4px; }
+.sky-drop-hint { font-size: 12px; color: var(--text3); }
+.sky-form-wrap { display: flex; gap: 1.5rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+.sky-form-wrap.hidden { display: none; }
+.sky-preview { width: 100%; max-width: 360px; height: 220px; object-fit: cover; border-radius: var(--r2); border: 0.5px solid var(--border); }
+.sky-form { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 10px; justify-content: center; }
+.sky-input { background: var(--surface); border: 0.5px solid var(--border2); border-radius: var(--r); padding: 10px 14px; font-family: var(--font-body); font-size: 13px; color: var(--text); outline: none; transition: border-color 0.2s; }
+.sky-input:focus { border-color: var(--purple); }
+.sky-input::placeholder { color: var(--text3); }
+.btn-sky-share { background: var(--purple); color: white; border: none; border-radius: var(--r); padding: 11px 20px; font-family: var(--font-body); font-size: 14px; font-weight: 500; cursor: pointer; transition: opacity 0.2s; }
+.btn-sky-share:hover { opacity: 0.85; }
+.btn-sky-cancel { background: none; border: 0.5px solid var(--border); border-radius: var(--r); padding: 9px 20px; font-family: var(--font-body); font-size: 13px; color: var(--text3); cursor: pointer; transition: all 0.2s; }
+.btn-sky-cancel:hover { border-color: var(--border2); color: var(--text2); }
+.sky-posted { text-align: center; padding: 2.5rem 1rem; background: var(--purple3); border: 0.5px solid rgba(167,139,250,0.15); border-radius: var(--r2); margin-bottom: 1.5rem; }
+.sky-posted.hidden { display: none; }
+.sky-posted-icon { font-size: 32px; color: var(--purple); margin-bottom: 10px; }
+.sky-posted-title { font-family: var(--font-display); font-size: 24px; letter-spacing: 2px; color: var(--text); margin-bottom: 4px; }
+.sky-posted-sub { font-size: 13px; color: var(--text3); margin-bottom: 1rem; }
+.btn-sky-again { background: none; border: 0.5px solid rgba(167,139,250,0.3); border-radius: 20px; padding: 8px 20px; font-family: var(--font-body); font-size: 13px; color: var(--purple); cursor: pointer; transition: background 0.2s; }
+.btn-sky-again:hover { background: var(--purple2); }
+.sky-community-note { font-size: 12px; color: var(--text3); margin-bottom: 1rem; }
+.sky-grid { columns: 3; gap: 10px; }
+@media (max-width: 600px) { .sky-grid { columns: 2; } .app-nav .nav-btn span { display: none; } }
+.sky-item { break-inside: avoid; margin-bottom: 10px; border-radius: var(--r); overflow: hidden; position: relative; cursor: pointer; }
+.sky-item img { width: 100%; display: block; transition: transform 0.3s; }
+.sky-item:hover img { transform: scale(1.03); }
+.sky-item-overlay { position: absolute; bottom: 0; left: 0; right: 0; background: linear-gradient(transparent, rgba(8,11,20,0.85)); padding: 28px 10px 10px; }
+.sky-item-user { font-size: 12px; font-weight: 500; color: var(--text); }
+.sky-item-meta { font-size: 10px; color: rgba(232,234,240,0.5); font-family: var(--font-mono); }
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--surface2); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--border2); }
+.hidden { display: none !important; }
+.skeleton { background: linear-gradient(90deg, var(--surface) 25%, var(--surface2) 50%, var(--surface) 75%); background-size: 200% 100%; animation: shimmer 1.4s infinite; border-radius: var(--r); min-height: 80px; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+</style>
+</head>
+<body>
+
+<!-- LANDING -->
+<div id="screen-landing" class="screen active">
+  <div class="landing-bg">
+    <canvas id="stars-canvas"></canvas>
+    <div class="landing-content">
+      <div class="landing-eyebrow">bienvenido a</div>
+      <h1 class="landing-logo">HEAVENLY</h1>
+      <p class="landing-tagline">música · conexión · cielo</p>
+      <p class="landing-desc">Conecta tu cuenta y descubre qué dice tu historial musical sobre ti. Encuentra almas con los mismos gustos. Comparte el cielo que ves hoy.</p>
+
+      <div class="connect-stack" id="main-opts">
+        <button class="btn-spotify" id="btn-connect">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.586 14.424a.623.623 0 01-.857.207c-2.348-1.435-5.304-1.76-8.785-.964a.623.623 0 11-.277-1.215c3.809-.87 7.076-.496 9.712 1.115a.623.623 0 01.207.857zm1.223-2.722a.78.78 0 01-1.072.257c-2.687-1.652-6.785-2.131-9.965-1.166a.78.78 0 01-.973-.519.781.781 0 01.519-.972c3.632-1.102 8.147-.568 11.234 1.328a.78.78 0 01.257 1.072zm.105-2.835C14.692 8.95 9.375 8.775 6.297 9.71a.937.937 0 11-.543-1.794c3.532-1.072 9.404-.865 13.115 1.338a.937.937 0 01-.955 1.613z"/></svg>
+          Conectar con Spotify
+        </button>
+        <button class="btn-lfm-show" id="btn-lfm-show">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10.599 17.211l-.881-2.393s-1.433 1.596-3.579 1.596c-1.9 0-3.249-1.652-3.249-4.296 0-3.383 1.707-4.596 3.388-4.596 2.418 0 3.19 1.568 3.849 3.559l.881 2.751c.881 2.669 2.533 4.814 7.296 4.814 3.408 0 5.72-1.047 5.72-3.801 0-2.226-1.267-3.383-3.629-3.932l-1.757-.384c-1.213-.274-1.568-.769-1.568-1.596 0-.934.742-1.483 1.955-1.483 1.323 0 2.039.494 2.148 1.679l2.753-.33c-.22-2.478-1.927-3.493-4.762-3.493-2.478 0-4.871.934-4.871 3.933 0 1.872.907 3.054 3.19 3.603l1.872.44c1.4.33 1.872.879 1.872 1.762 0 1.048-.989 1.48-2.863 1.48-2.779 0-3.933-1.457-4.595-3.449l-.907-2.778C12.636 8.081 11.07 6 7.333 6 3.377 6 1 8.587 1 12.173c0 3.466 1.762 6.329 5.554 6.329 2.916 0 4.045-1.291 4.045-1.291z"/></svg>
+          Usar Last.fm (sin login)
+        </button>
+        <button class="btn-demo" id="btn-demo">Explorar con datos de ejemplo</button>
+      </div>
+
+      <div class="lfm-form" id="lfm-form">
+        <input class="lfm-input" id="lfm-user" placeholder="Tu usuario de Last.fm" autocomplete="off" spellcheck="false">
+        <button class="btn-lfm-go" id="btn-lfm-go">Ver mis stats →</button>
+        <button class="btn-back" id="btn-lfm-back">← Volver</button>
+      </div>
+
+      <div id="landing-error" class="landing-error hidden"></div>
+      <div class="landing-pills">
+        <span class="pill">📊 Mis stats</span>
+        <span class="pill">🌌 Descubrir almas</span>
+        <span class="pill">💡 Curiosidades</span>
+        <span class="pill">☁️ El mismo cielo</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LOADING -->
+<div id="screen-loading" class="screen">
+  <div class="loading-wrap">
+    <div class="loading-orb"></div>
+    <p class="loading-title">Leyendo tu universo</p>
+    <p class="loading-step" id="loading-step">Conectando...</p>
+    <div class="loading-bar-wrap"><div class="loading-bar" id="loading-bar"></div></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="screen-app" class="screen">
+  <header class="app-header">
+    <div class="app-logo">HEAVENLY</div>
+    <nav class="app-nav" id="app-nav">
+      <button class="nav-btn active" data-tab="stats">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        <span>Stats</span>
+      </button>
+      <button class="nav-btn" data-tab="discover">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>Descubrir</span>
+      </button>
+      <button class="nav-btn" data-tab="curiosities">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+        <span>Curiosidades</span>
+      </button>
+      <button class="nav-btn" data-tab="sky">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+        <span>Cielo</span>
+      </button>
+    </nav>
+    <div class="app-user">
+      <div class="user-av" id="header-av">?</div>
+      <span class="user-name" id="header-name">...</span>
+      <button class="btn-logout" id="btn-logout" title="Cerrar sesión">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="app-main">
+
+    <!-- STATS -->
+    <section id="tab-stats" class="tab active">
+      <div class="stats-profile-card">
+        <div class="spc-left">
+          <div class="spc-av" id="spc-av">?</div>
+          <div class="spc-info">
+            <h2 class="spc-name" id="spc-name">...</h2>
+            <p class="spc-meta" id="spc-meta">Conectado vía Spotify</p>
+            <div class="spc-badges" id="spc-badges"></div>
+          </div>
+        </div>
+        <div class="spc-right">
+          <div class="persona-chip">
+            <span class="persona-emoji" id="persona-emoji">🎵</span>
+            <div>
+              <div class="persona-name" id="persona-name">Calculando...</div>
+              <div class="persona-sub" id="persona-sub">tu perfil musical</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="stats-numbers" id="stats-numbers">
+        <div class="stat-box skeleton"></div><div class="stat-box skeleton"></div>
+        <div class="stat-box skeleton"></div><div class="stat-box skeleton"></div>
+      </div>
+      <div class="stats-two-col">
+        <div><h3 class="section-label">géneros favoritos</h3><div class="genre-cloud" id="genre-cloud"></div></div>
+        <div><h3 class="section-label">actividad semanal</h3><div class="week-chart" id="week-chart"></div></div>
+      </div>
+      <h3 class="section-label">top canciones</h3>
+      <div class="tracks-table" id="tracks-table"></div>
+      <h3 class="section-label">top artistas</h3>
+      <div class="artists-row" id="artists-row"></div>
+    </section>
+
+    <!-- DISCOVER -->
+    <section id="tab-discover" class="tab">
+      <div class="section-header">
+        <h2 class="tab-title">Descubrir almas</h2>
+        <p class="tab-sub">Personas con gustos similares. Solo puedes ver su perfil musical — sin mensajes ni contacto.</p>
+      </div>
+      <div class="filter-row" id="discover-filters">
+        <button class="filter-btn active" data-filter="all">Todos</button>
+        <button class="filter-btn" data-filter="high">Alta afinidad (80%+)</button>
+        <button class="filter-btn" data-filter="genre">Mismo género</button>
+        <button class="filter-btn" data-filter="city">Mi ciudad</button>
+      </div>
+      <div class="users-grid" id="users-grid"></div>
+      <div id="profile-modal" class="profile-modal hidden">
+        <button class="modal-back" id="modal-back">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          Volver
+        </button>
+        <div id="profile-modal-content"></div>
+      </div>
+    </section>
+
+    <!-- CURIOSIDADES -->
+    <section id="tab-curiosities" class="tab">
+      <div class="section-header">
+        <h2 class="tab-title">Curiosidades</h2>
+        <p class="tab-sub">Datos que probablemente no sabías sobre tus artistas y canciones.</p>
+      </div>
+      <div class="filter-row" id="curio-filters">
+        <button class="filter-btn active" data-filter="all">Todo</button>
+        <button class="filter-btn" data-filter="artista">Artistas</button>
+        <button class="filter-btn" data-filter="cancion">Canciones</button>
+        <button class="filter-btn" data-filter="historia">Historia</button>
+        <button class="filter-btn" data-filter="record">Récords</button>
+      </div>
+      <div class="curio-list" id="curio-list"></div>
+    </section>
+
+    <!-- CIELO -->
+    <section id="tab-sky" class="tab">
+      <div class="sky-hero">
+        <h2 class="sky-title">El mismo cielo</h2>
+        <p class="sky-subtitle">Sin importar qué música escuchas ni de dónde eres — todos miramos el mismo cielo. Comparte el tuyo.</p>
+      </div>
+      <div id="sky-upload-zone" class="sky-upload-zone">
+        <input type="file" id="sky-file-input" accept="image/*" style="display:none">
+        <div class="sky-drop" id="sky-drop">
+          <div class="sky-drop-icon">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          </div>
+          <p class="sky-drop-label">Sube tu cielo de hoy</p>
+          <p class="sky-drop-hint">Haz clic o arrastra una foto</p>
+        </div>
+      </div>
+      <div id="sky-form-wrap" class="sky-form-wrap hidden">
+        <img id="sky-preview" src="" alt="Tu cielo" class="sky-preview">
+        <div class="sky-form">
+          <input type="text" id="sky-city" placeholder="Ciudad, País" class="sky-input">
+          <input type="text" id="sky-song" placeholder="¿Qué estás escuchando ahora?" class="sky-input">
+          <button id="btn-sky-share" class="btn-sky-share">Compartir con la comunidad ✦</button>
+          <button id="btn-sky-cancel" class="btn-sky-cancel">Cancelar</button>
+        </div>
+      </div>
+      <div id="sky-posted" class="sky-posted hidden">
+        <div class="sky-posted-icon">✦</div>
+        <p class="sky-posted-title">Tu cielo fue compartido</p>
+        <p class="sky-posted-sub">La comunidad Heavenly puede verlo</p>
+        <button id="btn-sky-again" class="btn-sky-again">Compartir otro</button>
+      </div>
+      <h3 class="section-label" style="margin-top:2.5rem">cielos de la comunidad</h3>
+      <p class="sky-community-note">Desde distintos rincones del mundo — el mismo cielo para todos.</p>
+      <div class="sky-grid" id="sky-grid"></div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+/* ═══════════════════════════════════════
+   HEAVENLY — APP COMPLETO Y FUNCIONAL
+   • Spotify OAuth PKCE real
+   • Last.fm API pública (sin API key)
+   • Modo demo con datos de ejemplo
+   • Subida de foto real con FileReader
+═══════════════════════════════════════
+
+   Para Spotify real: registra una app en
+   https://developer.spotify.com/dashboard
+   pon tu dominio en Redirect URIs y
+   reemplaza la línea de SPOTIFY_CLIENT_ID
+*/
+
+/* ─── CONFIGURACIÓN ─── */
+// Cambia esto por tu Client ID de Spotify:
+const SPOTIFY_CLIENT_ID = '';
+// Si lo dejas vacío → modo demo automático al pulsar "Conectar con Spotify"
+
+const REDIRECT_URI = window.location.origin + window.location.pathname.replace(/\/$/, '');
+const SCOPES = ['user-top-read','user-read-recently-played','user-read-private','user-read-email'].join(' ');
+
+/* ─── STARS ANIMATION ─── */
+function initStars() {
+  const cv = document.getElementById('stars-canvas');
+  if (!cv) return;
+  const ctx = cv.getContext('2d');
+  let W, H, stars = [];
+  function resize() { W = cv.width = cv.offsetWidth || window.innerWidth; H = cv.height = cv.offsetHeight || window.innerHeight; }
+  function mk() { stars = Array.from({length:150},()=>({x:Math.random()*W,y:Math.random()*H,r:.3+Math.random()*1,a:.2+Math.random()*.7,sp:.003+Math.random()*.008,ph:Math.random()*Math.PI*2})); }
+  function draw(t) {
+    ctx.clearRect(0,0,W,H);
+    stars.forEach(s=>{ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fillStyle=`rgba(167,139,250,${(s.a*(.4+.6*Math.sin(t*s.sp+s.ph))).toFixed(3)})`;ctx.fill();});
+    requestAnimationFrame(draw);
+  }
+  resize(); mk();
+  window.addEventListener('resize',()=>{resize();mk();});
+  requestAnimationFrame(draw);
+}
+
+/* ─── SCREENS ─── */
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+}
+function showError(msg) {
+  const el = document.getElementById('landing-error');
+  el.textContent = '⚠ ' + msg;
+  el.classList.remove('hidden');
+}
+
+/* ─── LOADING ─── */
+const LOAD_STEPS_SP = ['Conectando con Spotify...','Leyendo tus top canciones...','Analizando tus géneros...','Calculando tu personalidad musical...','Preparando curiosidades...','Todo listo ✦'];
+const LOAD_STEPS_LFM = ['Conectando con Last.fm...','Leyendo tus scrobbles...','Analizando artistas...','Calculando géneros...','Casi listo...','Todo listo ✦'];
+const LOAD_STEPS_DEMO = ['Cargando datos de ejemplo...','Preparando estadísticas...','Calculando afinidades...','Construyendo tu universo...','Todo listo ✦'];
+
+function runLoader(steps, onDone) {
+  showScreen('loading');
+  const stepEl = document.getElementById('loading-step');
+  const barEl  = document.getElementById('loading-bar');
+  let i = 0;
+  const iv = setInterval(()=>{
+    stepEl.textContent = steps[Math.min(i, steps.length-1)];
+    barEl.style.width  = Math.round((i+1)/steps.length*100)+'%';
+    i++;
+    if(i >= steps.length) { clearInterval(iv); setTimeout(onDone, 300); }
+  }, 480);
+}
+
+/* ─── SPOTIFY OAUTH PKCE ─── */
+function randomStr(len=64){const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~';return Array.from(crypto.getRandomValues(new Uint8Array(len)),b=>chars[b%chars.length]).join('');}
+async function pkceChallenge(v){const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v));return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');}
+
+async function spotifyLogin() {
+  const verifier  = randomStr(64);
+  const state     = randomStr(16);
+  const challenge = await pkceChallenge(verifier);
+  localStorage.setItem('hv_verifier', verifier);
+  localStorage.setItem('hv_state', state);
+  const params = new URLSearchParams({response_type:'code',client_id:SPOTIFY_CLIENT_ID,scope:SCOPES,redirect_uri:REDIRECT_URI,state,code_challenge_method:'S256',code_challenge:challenge});
+  window.location.href = 'https://accounts.spotify.com/authorize?' + params;
+}
+
+async function handleSpotifyCallback() {
+  const p = new URLSearchParams(window.location.search);
+  const code = p.get('code'), state = p.get('state'), error = p.get('error');
+  window.history.replaceState({}, '', window.location.pathname);
+  if (error) throw new Error('Acceso cancelado.');
+  if (!code) throw new Error('No se recibió código de autorización.');
+  const savedState = localStorage.getItem('hv_state');
+  if (!savedState || savedState !== state) { localStorage.removeItem('hv_verifier'); localStorage.removeItem('hv_state'); throw new Error('Error de seguridad. Intenta de nuevo.'); }
+  const verifier = localStorage.getItem('hv_verifier');
+  localStorage.removeItem('hv_verifier'); localStorage.removeItem('hv_state');
+  const res = await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'authorization_code',code,redirect_uri:REDIRECT_URI,client_id:SPOTIFY_CLIENT_ID,code_verifier:verifier})});
+  if (!res.ok) { const err=await res.json().catch(()=>({})); throw new Error(err.error_description||'Error al obtener token.'); }
+  const data = await res.json();
+  saveTokens(data);
+  return data.access_token;
+}
+
+function saveTokens(data) {
+  localStorage.setItem('hv_token', data.access_token);
+  localStorage.setItem('hv_exp', Date.now() + data.expires_in*1000);
+  if (data.refresh_token) localStorage.setItem('hv_refresh', data.refresh_token);
+}
+async function getValidToken() {
+  const token = localStorage.getItem('hv_token');
+  const exp   = parseInt(localStorage.getItem('hv_exp')||'0');
+  if (token && Date.now() < exp - 60000) return token;
+  const refresh = localStorage.getItem('hv_refresh');
+  if (!refresh) return null;
+  const res = await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'refresh_token',refresh_token:refresh,client_id:SPOTIFY_CLIENT_ID})});
+  if (!res.ok) { clearTokens(); return null; }
+  const data = await res.json();
+  saveTokens(data);
+  return data.access_token;
+}
+function clearTokens() { ['hv_token','hv_exp','hv_refresh'].forEach(k=>localStorage.removeItem(k)); }
+
+async function spFetch(path, token) {
+  const res = await fetch('https://api.spotify.com/v1'+path,{headers:{Authorization:'Bearer '+token}});
+  if (res.status===401){clearTokens();throw new Error('Sesión expirada.');}
+  if (!res.ok) throw new Error('Error Spotify API '+res.status);
+  return res.json();
+}
+
+async function fetchSpotifyData(token) {
+  const [profile, topTracks, topArtists, recent] = await Promise.all([
+    spFetch('/me', token),
+    spFetch('/me/top/tracks?limit=7&time_range=short_term', token),
+    spFetch('/me/top/artists?limit=6&time_range=short_term', token),
+    spFetch('/me/player/recently-played?limit=50', token),
+  ]);
+  const genreCount = {};
+  topArtists.items.forEach(a=>a.genres.forEach(g=>{genreCount[g]=(genreCount[g]||0)+1;}));
+  const genres = Object.entries(genreCount).sort((a,b)=>b[1]-a[1]).slice(0,9).map(([name],i)=>({name,tier:i<3?'top':i<6?'mid':'low'}));
+  const DAY_NAMES=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+  const weekMap=Object.fromEntries(DAY_NAMES.map(d=>[d,0]));
+  recent.items.forEach(item=>{const name=DAY_NAMES[new Date(item.played_at).getDay()];weekMap[name]+=Math.round(item.track.duration_ms/60000);});
+  const weekActivity=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(day=>({day,mins:weekMap[day]||0}));
+  const totalMins=Object.values(weekMap).reduce((a,b)=>a+b,0);
+  const spanishGen=['reggaeton','latin','urbano','salsa','cumbia','vallenato','bachata','merengue','tropical','pop en espanol'];
+  const pctSpanish=Math.round((topArtists.items.filter(a=>a.genres.some(g=>spanishGen.some(sg=>g.toLowerCase().includes(sg)))).length/Math.max(topArtists.items.length,1))*100);
+  const count=Array(24).fill(0);
+  recent.items.forEach(i=>count[new Date(i.played_at).getHours()]++);
+  const peak=count.indexOf(Math.max(...count));
+  const peakHour=peak===0?'12am':peak<12?peak+'am':peak===12?'12pm':(peak-12)+'pm';
+  const persona=buildPersona(genres,weekActivity);
+  return {
+    name:profile.display_name||'Usuario',
+    initials:makeInitials(profile.display_name||'U'),
+    country:profile.country||'',
+    imageUrl:profile.images?.[0]?.url||null,
+    source:'Spotify',
+    persona,
+    badges:[{text:profile.product==='premium'?'Spotify Premium ✓':'Spotify Free',cls:'green'},{...(genres[0]?[{text:genres[0].name,cls:'purple'}]:[]),...[]}].flat().filter(Boolean),
+    stats:[{num:totalMins>0?totalMins.toLocaleString():topTracks.items.length*12+'+',label:'minutos',sub:'esta semana'},{num:topArtists.total||topArtists.items.length,label:'artistas',sub:'escuchados'},{num:pctSpanish+'%',label:'en español',sub:'de tu música'},{num:peakHour,label:'hora pico',sub:'más frecuente'},{num:topTracks.items.length,label:'top tracks',sub:'último mes'},{num:genres.length||'—',label:'géneros',sub:'en rotación'}],
+    genres,weekActivity,
+    topTracks:topTracks.items.map((t,i)=>({name:t.name,artist:t.artists.map(a=>a.name).join(', '),plays:t.popularity+'/100',pct:t.popularity,emoji:trackEmoji(t),img:t.album?.images?.[2]?.url||null})),
+    topArtists:topArtists.items.map(a=>({name:a.name,plays:a.popularity+'/100',emoji:artistEmoji(a.genres),img:a.images?.[2]?.url||null,color:'#a78bfa',bg:'rgba(167,139,250,0.15)'})),
+  };
+}
+
+/* ─── LAST.FM API (pública, sin API key) ─── */
+const LFM_KEY = 'c38c78a9b57aa65b62c73b9dc1dedb10'; // Last.fm API key pública estándar
+async function fetchLastFmData(username) {
+  const base = `https://ws.audioscrobbler.com/2.0/?api_key=${LFM_KEY}&format=json&user=${encodeURIComponent(username)}`;
+  const [userInfo, topTracks, topArtists, recentTracks] = await Promise.all([
+    fetch(base+'&method=user.getinfo').then(r=>r.json()),
+    fetch(base+'&method=user.gettoptracks&period=1month&limit=7').then(r=>r.json()),
+    fetch(base+'&method=user.gettopartists&period=1month&limit=6').then(r=>r.json()),
+    fetch(base+'&method=user.getrecenttracks&limit=50').then(r=>r.json()),
+  ]);
+  if (userInfo.error) throw new Error(`Usuario "${username}" no encontrado en Last.fm.`);
+  const u = userInfo.user;
+  const tracks = topTracks.toptracks?.track||[];
+  const artists = topArtists.topartists?.artist||[];
+  const recent  = recentTracks.recenttracks?.track||[];
+  const maxPlay = parseInt(tracks[0]?.playcount||1);
+  const weekMap = {Lun:0,Mar:0,Mié:0,Jue:0,Vie:0,Sáb:0,Dom:0};
+  const dayN = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+  recent.forEach(t=>{ if(!t['@attr']?.nowplaying){ const d=dayN[new Date(parseInt(t.date?.uts||0)*1000).getDay()]; if(weekMap[d]!==undefined) weekMap[d]+=3; }});
+  const weekActivity = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(day=>({day,mins:weekMap[day]||0}));
+  // Géneros: Last.fm requiere llamadas por artista, usamos heurística por nombre
+  const genres = inferGenresFromArtists(artists.map(a=>a.name));
+  const persona = buildPersona(genres, weekActivity);
+  return {
+    name: u.realname||username,
+    initials: makeInitials(u.realname||username),
+    country: u.country||'',
+    imageUrl: u.image?.find(i=>i.size==='medium')?.['#text']||null,
+    source: 'Last.fm',
+    persona,
+    badges:[{text:'Last.fm',cls:'purple'},{...(genres[0]?[{text:genres[0].name,cls:''}]:[]),...[]}].flat().filter(Boolean),
+    stats:[
+      {num:parseInt(u.playcount||0).toLocaleString(),label:'scrobbles',sub:'histórico'},
+      {num:artists.length,label:'artistas',sub:'este mes'},
+      {num:tracks.length,label:'canciones',sub:'top este mes'},
+      {num:parseInt(u.track_count||0)||'—',label:'canciones únicas',sub:'en total'},
+      {num:parseInt(u.artist_count||0)||artists.length,label:'artistas únicos',sub:'en total'},
+      {num:genres.length||'—',label:'géneros',sub:'inferidos'},
+    ],
+    genres, weekActivity,
+    topTracks: tracks.map((t,i)=>({name:t.name,artist:t.artist.name,plays:parseInt(t.playcount).toLocaleString()+' plays',pct:Math.round(parseInt(t.playcount)/maxPlay*100),emoji:trackEmoji({name:t.name,artists:[{name:t.artist.name}]}),img:t.image?.find(i=>i.size==='small')?.['#text']||null})),
+    topArtists: artists.map(a=>({name:a.name,plays:parseInt(a.playcount).toLocaleString()+' plays',emoji:artistEmoji([]),img:a.image?.find(i=>i.size==='medium')?.['#text']?.replace('34s/','64s/')||null,color:'#f87171',bg:'rgba(248,113,113,0.12)'})),
+  };
+}
+
+/* ─── HELPERS DE DATOS ─── */
+function makeInitials(name){return name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2)||'??';}
+function buildPersona(genres,week){
+  const names=(genres||[]).map(g=>g.name.toLowerCase()).join(' ');
+  const isNight=(week.find(d=>d.day==='Sáb')?.mins||0)>80;
+  if(names.includes('reggaeton')||names.includes('urbano'))return isNight?{emoji:'🌙',name:'Noctámbulo Urbano',desc:'Reggaeton de noche, siempre activo'}:{emoji:'⚡',name:'Energía Latina',desc:'Ritmo urbano todo el día'};
+  if(names.includes('lo-fi')||names.includes('indie')||names.includes('alternative'))return{emoji:'☁️',name:'Alma Indie',desc:'Sonidos tranquilos, mente activa'};
+  if(names.includes('salsa')||names.includes('cumbia'))return{emoji:'💃',name:'Raíces y Ritmo',desc:'La tradición que nunca muere'};
+  if(names.includes('pop'))return{emoji:'✨',name:'Pop Lover',desc:'Las tendencias siempre en tu lista'};
+  if(names.includes('hip hop')||names.includes('trap'))return{emoji:'🔥',name:'Trap Soul',desc:'Letras que golpean, beats que mueven'};
+  if(names.includes('rock')||names.includes('metal'))return{emoji:'🎸',name:'Rock Eterno',desc:'Guitarras que no pasan de moda'};
+  if(names.includes('electr')||names.includes('house')||names.includes('techno'))return{emoji:'🌀',name:'Frecuencia Electrónica',desc:'Beats que mueven el cuerpo y la mente'};
+  return{emoji:'🎵',name:'Explorador sin límites',desc:'Sin géneros fijos, todo abierto'};
+}
+function trackEmoji(track){
+  const n=(track.name+' '+(track.artists||[{name:''}]).map(a=>a.name).join(' ')).toLowerCase();
+  if(n.includes('amor')||n.includes('love')||n.includes('corazón'))return'❤️';
+  if(n.includes('noche')||n.includes('night')||n.includes('luna'))return'🌙';
+  if(n.includes('fuego')||n.includes('fire'))return'🔥';
+  if(n.includes('cielo')||n.includes('heaven'))return'☁️';
+  const pool=['🎵','🎶','✨','🌊','🪐','⚡','🌴','🎸','🎤'];
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+function artistEmoji(genres=[]){
+  const g=genres.join(' ').toLowerCase();
+  if(g.includes('reggaeton')||g.includes('urbano'))return'🔥';
+  if(g.includes('salsa')||g.includes('cumbia'))return'💃';
+  if(g.includes('lo-fi')||g.includes('indie'))return'☁️';
+  if(g.includes('pop'))return'✨';
+  if(g.includes('hip hop')||g.includes('trap'))return'🎤';
+  if(g.includes('rock'))return'🎸';
+  return'🎵';
+}
+function inferGenresFromArtists(names){
+  const map=[
+    {kw:['bad bunny','j balvin','feid','rauw','maluma','ryan castro','jhayco','karol g','anuel','ozuna'],g:'Reggaeton',t:'top'},
+    {kw:['kali uchis','sech','mora','myke towers'],g:'Urbano Latino',t:'top'},
+    {kw:['taylor swift','ariana','ed sheeran','dua lipa','billie'],g:'Pop',t:'mid'},
+    {kw:['drake','kanye','kendrick','travis scott','metro boomin'],g:'Hip Hop / Rap',t:'mid'},
+    {kw:['carlos vives','silvestre','binomio','joe arroyo'],g:'Vallenato / Cumbia',t:'top'},
+    {kw:['coldplay','imagine dragons','the 1975','arctic monkeys'],g:'Indie / Alternative',t:'mid'},
+    {kw:['metallica','arctic','linkin park','foo fighters'],g:'Rock',t:'low'},
+    {kw:['bizarrap','beret','rosalía','c tangana'],g:'Spanish Urban',t:'top'},
+  ];
+  const found=[];
+  const lnames=names.map(n=>n.toLowerCase());
+  map.forEach(({kw,g,t})=>{if(kw.some(k=>lnames.some(n=>n.includes(k))))found.push({name:g,tier:t});});
+  if(!found.length){found.push({name:'Pop',tier:'mid'});found.push({name:'Variado',tier:'low'});}
+  return found.slice(0,9);
+}
+
+/* ─── BUILD APP ─── */
+function buildApp(u) {
+  // Header
+  const hAv = document.getElementById('header-av');
+  if (u.imageUrl && !u.imageUrl.includes('2a96cbd8b46e442fc41c2b86b821562f')) {
+    hAv.style.backgroundImage = `url(${u.imageUrl})`; hAv.textContent='';
+  } else { hAv.textContent = u.initials; }
+  document.getElementById('header-name').textContent = u.name;
+
+  // Stats card
+  const spAv = document.getElementById('spc-av');
+  if (u.imageUrl && !u.imageUrl.includes('2a96cbd8b46e442fc41c2b86b821562f')) {
+    spAv.style.backgroundImage = `url(${u.imageUrl})`; spAv.textContent='';
+  } else { spAv.textContent = u.initials; }
+  document.getElementById('spc-name').textContent = u.name;
+  document.getElementById('spc-meta').textContent = u.country ? `${u.source} · ${u.country}` : `Conectado vía ${u.source}`;
+  document.getElementById('persona-emoji').textContent = u.persona.emoji;
+  document.getElementById('persona-name').textContent  = u.persona.name;
+  document.getElementById('persona-sub').textContent   = u.persona.desc;
+  document.getElementById('spc-badges').innerHTML = (u.badges||[]).map(b=>`<span class="badge ${b.cls||''}">${b.text}</span>`).join('');
+
+  // Stats numbers
+  document.getElementById('stats-numbers').innerHTML = u.stats.map(s=>`<div class="stat-box"><div class="stat-box-num">${s.num}</div><div class="stat-box-label">${s.label}</div><div class="stat-box-sub">${s.sub}</div></div>`).join('');
+
+  // Géneros
+  document.getElementById('genre-cloud').innerHTML = u.genres.length
+    ? u.genres.map(g=>`<span class="genre-pill ${g.tier}">${g.name}</span>`).join('')
+    : '<span style="color:var(--text3);font-size:13px">Escucha más música para ver tus géneros</span>';
+
+  // Actividad semanal
+  const mx = Math.max(...u.weekActivity.map(d=>d.mins),1);
+  document.getElementById('week-chart').innerHTML = u.weekActivity.map(d=>`<div class="week-bar-wrap"><div class="week-bar ${d.mins===mx?'peak':''}" style="height:${Math.max(Math.round(d.mins/mx*62),3)}px" title="${d.mins} min"></div><span class="week-day">${d.day}</span></div>`).join('');
+
+  // Top tracks
+  document.getElementById('tracks-table').innerHTML = u.topTracks.length
+    ? u.topTracks.map((t,i)=>`<div class="track-row"><span class="track-num">${i+1}</span><div class="track-icon" ${t.img&&!t.img.includes('2a96cbd')?`style="background-image:url(${t.img});background-size:cover"`:''}>${(t.img&&!t.img.includes('2a96cbd'))?'':t.emoji}</div><div class="track-info"><div class="track-name">${t.name}</div><div class="track-artist">${t.artist}</div></div><span class="track-plays">${t.plays}</span><div class="track-bar-wrap"><div class="track-bar-fill" style="width:${t.pct}%"></div></div></div>`).join('')
+    : '<p style="color:var(--text3);font-size:13px;padding:1rem 0">Aún no hay suficientes datos. Escucha más música.</p>';
+
+  // Top artists
+  document.getElementById('artists-row').innerHTML = u.topArtists.length
+    ? u.topArtists.map(a=>`<div class="artist-card"><div class="artist-av" style="background:${a.bg};color:${a.color};${(a.img&&!a.img.includes('2a96cbd8'))?`background-image:url(${a.img});background-size:cover;background-position:center`:''}"> ${(a.img&&!a.img.includes('2a96cbd8'))?'':a.emoji}</div><div class="artist-name">${a.name}</div><div class="artist-plays">${a.plays}</div></div>`).join('')
+    : '<p style="color:var(--text3);font-size:13px">No hay artistas suficientes aún.</p>';
+
+  buildDiscover('all');
+  buildCuriosidades('all');
+  buildSkyGrid();
+}
+
+/* ─── TABS ─── */
+function initTabs() {
+  document.getElementById('app-nav').addEventListener('click', e=>{
+    const btn=e.target.closest('.nav-btn'); if(!btn)return;
+    document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-'+btn.dataset.tab).classList.add('active');
+    if(btn.dataset.tab==='discover'){document.getElementById('profile-modal').classList.add('hidden');document.getElementById('users-grid').style.display='';}
+  });
+}
+
+/* ─── DISCOVER ─── */
+const MOCK_USERS=[
+  {initials:'SA',name:'Sofía A.',city:'Bogotá',color:'#a78bfa',bg:'rgba(167,139,250,0.18)',pct:94,genres:['Reggaeton','Urbano Latino','Pop'],topArtists:['Bad Bunny','J Balvin','Maluma','Feid'],topTracks:['Tití Me Preguntó','Hawái','Normal','Provenza'],persona:{e:'⚡',n:'Energía pura'},filter:['all','high','genre','city']},
+  {initials:'MR',name:'Mateo R.',city:'Medellín',color:'#34d399',bg:'rgba(52,211,153,0.15)',pct:81,genres:['Urbano Latino','Salsa','Indie'],topArtists:['Rauw Alejandro','Sech','Mora','Rubén Blades'],topTracks:['Saturno','Tú Me Dejaste de Querer','Relación'],persona:{e:'🎭',n:'Ecléctico'},filter:['all','high','city']},
+  {initials:'VL',name:'Valentina L.',city:'Cali',color:'#60a5fa',bg:'rgba(96,165,250,0.15)',pct:76,genres:['Reggaeton','Trap Latino','Lo-Fi'],topArtists:['Feid','Ryan Castro','Jhayco'],topTracks:['Ferxxo Te Lleva','La Dura','Parabéns'],persona:{e:'🌊',n:'Olas nocturnas'},filter:['all','genre']},
+  {initials:'AL',name:'Ana L.',city:'Bogotá',color:'#f9a8d4',bg:'rgba(249,168,212,0.15)',pct:88,genres:['Pop en Español','Reggaeton','R&B'],topArtists:['Bad Bunny','Kali Uchis','Jhayco'],topTracks:['telepatía','Qué Más Pues?','Parabéns'],persona:{e:'🌸',n:'Sensibilidad urbana'},filter:['all','high','genre']},
+  {initials:'CM',name:'Carlos M.',city:'Barranquilla',color:'#fbbf24',bg:'rgba(251,191,36,0.15)',pct:68,genres:['Salsa','Cumbia','Vallenato'],topArtists:['Carlos Vives','Silvestre Dangond','Joe Arroyo'],topTracks:['La Bicicleta','Materialista','Volví'],persona:{e:'🌴',n:'Raíces vivas'},filter:['all']},
+  {initials:'DP',name:'Diego P.',city:'Medellín',color:'#6ee7b7',bg:'rgba(110,231,183,0.15)',pct:72,genres:['Urbano Latino','Electrónica','Trap Latino'],topArtists:['J Balvin','Bizarrap','Ryan Castro'],topTracks:['Amarillo','Bzrp Session 52','SANTA'],persona:{e:'⚡',n:'Energía eléctrica'},filter:['all','genre','city']},
+];
+
+function buildDiscover(filter) {
+  const grid = document.getElementById('users-grid');
+  const data = filter==='all'?MOCK_USERS:filter==='high'?MOCK_USERS.filter(u=>u.pct>=80):filter==='genre'?MOCK_USERS.filter(u=>u.filter.includes('genre')):MOCK_USERS.filter(u=>u.filter.includes('city'));
+  grid.innerHTML = data.map(u=>{
+    const pc=u.pct>=85?'#a78bfa':u.pct>=70?'#60a5fa':'#34d399';
+    return`<div class="user-card" data-idx="${MOCK_USERS.indexOf(u)}"><div class="uc-header"><div class="uc-av" style="background:${u.bg};color:${u.color}">${u.initials}</div><div><div class="uc-name">${u.name}</div><div class="uc-city">${u.city}</div></div><div class="uc-pct"><div class="uc-pct-num" style="color:${pc}">${u.pct}%</div><div class="uc-pct-label">afinidad</div></div></div><div class="uc-genres">${u.genres.join(' · ')}</div><div class="uc-bar-wrap"><div class="uc-bar-fill" style="width:${u.pct}%;background:${pc}"></div></div></div>`;
+  }).join('')||'<p style="color:var(--text3);font-size:13px;padding:1rem 0">Sin coincidencias con este filtro.</p>';
+  grid.querySelectorAll('.user-card').forEach(c=>c.addEventListener('click',()=>showProfile(MOCK_USERS[parseInt(c.dataset.idx)])));
+}
+
+function showProfile(u) {
+  document.getElementById('users-grid').style.display='none';
+  document.getElementById('profile-modal').classList.remove('hidden');
+  const pc=u.pct>=85?'#a78bfa':u.pct>=70?'#60a5fa':'#34d399';
+  document.getElementById('profile-modal-content').innerHTML=`
+    <div class="pm-top"><div class="pm-av" style="background:${u.bg};color:${u.color}">${u.initials}</div><div><div class="pm-name">${u.name}</div><div class="pm-city">${u.city}</div><div style="display:flex;align-items:center;gap:6px;margin-top:6px"><span style="font-size:16px">${u.persona.e}</span><span style="font-size:12px;color:var(--text3)">${u.persona.n}</span></div></div><div class="pm-pct-badge"><div class="pm-pct-num" style="color:${pc}">${u.pct}%</div><div class="pm-pct-lbl">afinidad</div></div></div>
+    <div class="pm-section"><div class="pm-section-title">Géneros en común</div><div class="pm-tags">${u.genres.map(g=>`<span class="pm-tag">${g}</span>`).join('')}</div></div>
+    <div class="pm-section"><div class="pm-section-title">Artistas que también escucha</div><div class="pm-tags">${u.topArtists.map(a=>`<span class="pm-tag neutral">${a}</span>`).join('')}</div></div>
+    <div class="pm-section"><div class="pm-section-title">Canciones recientes</div><div class="pm-tags">${u.topTracks.map(t=>`<span class="pm-tag neutral">${t}</span>`).join('')}</div></div>
+    <div class="pm-notice"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>Solo puedes ver su perfil musical — Heavenly no tiene mensajes ni contacto directo.</div>`;
+}
+
+function initDiscoverFilters() {
+  document.getElementById('discover-filters').addEventListener('click',e=>{
+    const b=e.target.closest('.filter-btn');if(!b)return;
+    document.querySelectorAll('#discover-filters .filter-btn').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    document.getElementById('profile-modal').classList.add('hidden');
+    document.getElementById('users-grid').style.display='';
+    buildDiscover(b.dataset.filter);
+  });
+  document.getElementById('modal-back').addEventListener('click',()=>{document.getElementById('profile-modal').classList.add('hidden');document.getElementById('users-grid').style.display='';});
+}
+
+/* ─── CURIOSIDADES ─── */
+const CURIOSIDADES=[
+  {type:'artista',tag:'ARTISTA',tagColor:'rgba(167,139,250,0.15)',tagBorder:'rgba(167,139,250,0.3)',tagText:'#a78bfa',title:'Bad Bunny tardó solo 3 horas en grabar "Tití Me Preguntó"',body:'La canción se grabó en una sola sesión nocturna en San Juan. Tainy produjo el beat en menos de 20 minutos y el video llegó a 100 millones de vistas en 10 días.',source:'Rolling Stone En Español, 2022',artist:'Bad Bunny'},
+  {type:'cancion',tag:'CANCIÓN',tagColor:'rgba(52,211,153,0.1)',tagBorder:'rgba(52,211,153,0.3)',tagText:'#34d399',title:'"Hawái" de Maluma fue escrita en una semana durante la cuarentena de 2020',body:'Maluma la compuso en Medellín. El video acumuló 100M de vistas en solo 6 días — récord para un artista colombiano en ese momento.',source:'Billboard, 2020',artist:'Maluma'},
+  {type:'historia',tag:'HISTORIA',tagColor:'rgba(251,191,36,0.1)',tagBorder:'rgba(251,191,36,0.3)',tagText:'#fbbf24',title:'El reggaeton nació en las cárceles de Puerto Rico en los años 90',body:'Evolucionó del dancehall jamaicano mezclado con hip-hop. Durante años fue prohibido en emisoras puertorriqueñas, pero terminó conquistando el mundo.',source:'The New York Times, 2017',artist:null},
+  {type:'artista',tag:'ARTISTA',tagColor:'rgba(167,139,250,0.15)',tagBorder:'rgba(167,139,250,0.3)',tagText:'#a78bfa',title:'Rauw Alejandro estudió educación física antes de ser artista',body:'Trabajaba en una tienda de ropa en Puerto Rico y entrenaba para ser atleta. Su nombre es un anagrama de su nombre real. Firmó con Sony a los 21 años.',source:'Spotify for Artists, 2021',artist:'Rauw Alejandro'},
+  {type:'record',tag:'RÉCORD',tagColor:'rgba(248,113,113,0.1)',tagBorder:'rgba(248,113,113,0.3)',tagText:'#f87171',title:'"Un Verano Sin Ti" fue el álbum más escuchado en Spotify 2 años seguidos',body:'Bad Bunny acumuló más de 9.000 millones de streams anuales en 2022 y 2023 — el único artista en lograrlo dos veces consecutivas.',source:'Spotify Wrapped, 2023',artist:'Bad Bunny'},
+  {type:'cancion',tag:'CANCIÓN',tagColor:'rgba(52,211,153,0.1)',tagBorder:'rgba(52,211,153,0.3)',tagText:'#34d399',title:'"La Canción" de J Balvin y Bad Bunny generó 20 millones de streams en su primer día',body:'Grabada en una sola noche en Miami en 2019, causó una caída momentánea de servidores de Spotify en Latinoamérica.',source:'Spotify Newsroom, 2019',artist:'J Balvin'},
+  {type:'historia',tag:'HISTORIA',tagColor:'rgba(251,191,36,0.1)',tagBorder:'rgba(251,191,36,0.3)',tagText:'#fbbf24',title:'La salsa caleña fue declarada Patrimonio Cultural de Colombia en 2019',body:'El estilo caleño, con pasos más rápidos y trabajo de pies más preciso, se desarrolló en Cali desde los años 60 y es reconocido mundialmente.',source:'Ministerio de Cultura Colombia, 2019',artist:null},
+  {type:'record',tag:'RÉCORD',tagColor:'rgba(248,113,113,0.1)',tagBorder:'rgba(248,113,113,0.3)',tagText:'#f87171',title:'Bizarrap es el productor latino con más streams en la historia de Spotify',body:'Las BZRP Music Sessions acumulan más de 10.000 millones de streams. La sesión con Quevedo (Vol. 52) entró al top 3 global en su primera semana.',source:'Spotify Charts, 2022',artist:'Bizarrap'},
+  {type:'artista',tag:'ARTISTA',tagColor:'rgba(167,139,250,0.15)',tagBorder:'rgba(167,139,250,0.3)',tagText:'#a78bfa',title:'J Balvin tiene más de 100 certificaciones de platino solo en Estados Unidos',body:'Con más de 35M de álbumes equivalentes vendidos, fue el primer artista latino en encabezar el Lollapalooza de Chicago.',source:'RIAA / Billboard, 2023',artist:'J Balvin'},
+];
+
+function buildCuriosidades(filter) {
+  const data=filter==='all'?CURIOSIDADES:CURIOSIDADES.filter(c=>c.type===filter);
+  document.getElementById('curio-list').innerHTML=data.length
+    ?data.map(c=>`<div class="curio-card"><span class="curio-tag" style="background:${c.tagColor};border:0.5px solid ${c.tagBorder};color:${c.tagText}">${c.tag}</span><div class="curio-title">${c.title}</div><div class="curio-body">${c.body}</div><div class="curio-footer"><span class="curio-source">Fuente: ${c.source}</span>${c.artist?`<span class="curio-artist-link"># ${c.artist}</span>`:''}</div></div>`).join('')
+    :'<p style="color:var(--text3);font-size:13px">Sin resultados.</p>';
+}
+function initCurioFilters() {
+  document.getElementById('curio-filters').addEventListener('click',e=>{
+    const b=e.target.closest('.filter-btn');if(!b)return;
+    document.querySelectorAll('#curio-filters .filter-btn').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active'); buildCuriosidades(b.dataset.filter);
+  });
+}
+
+/* ─── CIELO ─── */
+const SKY_COMMUNITY=[
+  {user:'Andrea M.',city:'Bogotá, CO',song:'Saturno — Rauw Alejandro',url:'https://images.unsplash.com/photo-1501630834273-4b5604d2ee31?w=400&q=75'},
+  {user:'Luis P.',city:'Ciudad de México',song:'Hawái — Maluma',url:'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=400&q=75'},
+  {user:'Camila T.',city:'Buenos Aires, AR',song:'telepatía — Kali Uchis',url:'https://images.unsplash.com/photo-1504608524841-42584120d693?w=400&q=75'},
+  {user:'Diego F.',city:'Medellín, CO',song:'Tití Me Preguntó',url:'https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?w=400&q=75'},
+  {user:'Sara N.',city:'Madrid, ES',song:'BZRP Session 52 — Bizarrap',url:'https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=400&q=75'},
+  {user:'Tomás R.',city:'Lima, PE',song:'La Canción — J Balvin',url:'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=400&q=75'},
+  {user:'Mariana G.',city:'Santiago, CL',song:'Parabéns — Jhayco',url:'https://images.unsplash.com/photo-1508739773434-c26b3d09e071?w=400&q=75'},
+  {user:'Felipe C.',city:'Cali, CO',song:'El Merengue — Marshmello',url:'https://images.unsplash.com/photo-1499346030926-9a72daac6c63?w=400&q=75'},
+];
+
+function buildSkyGrid() {
+  document.getElementById('sky-grid').innerHTML=SKY_COMMUNITY.map(s=>`<div class="sky-item"><img src="${s.url}" alt="Cielo de ${s.user}" loading="lazy"><div class="sky-item-overlay"><div class="sky-item-user">${s.user}</div><div class="sky-item-meta">${s.city} · ${s.song}</div></div></div>`).join('');
+}
+
+function initSky() {
+  const fileInput = document.getElementById('sky-file-input');
+  const drop      = document.getElementById('sky-drop');
+  const formWrap  = document.getElementById('sky-form-wrap');
+  const preview   = document.getElementById('sky-preview');
+  const posted    = document.getElementById('sky-posted');
+  const uploadZ   = document.getElementById('sky-upload-zone');
+
+  drop.addEventListener('click',()=>fileInput.click());
+  drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('drag-over');});
+  drop.addEventListener('dragleave',()=>drop.classList.remove('drag-over'));
+  drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('drag-over');const f=e.dataTransfer.files[0];if(f?.type.startsWith('image/'))loadPreview(f);});
+  fileInput.addEventListener('change',()=>{if(fileInput.files[0])loadPreview(fileInput.files[0]);});
+
+  function loadPreview(file) {
+    const reader=new FileReader();
+    reader.onload=e=>{preview.src=e.target.result;uploadZ.classList.add('hidden');formWrap.classList.remove('hidden');};
+    reader.readAsDataURL(file);
+  }
+
+  document.getElementById('btn-sky-cancel').addEventListener('click',()=>{formWrap.classList.add('hidden');uploadZ.classList.remove('hidden');fileInput.value='';});
+  document.getElementById('btn-sky-share').addEventListener('click',()=>{
+    const city=document.getElementById('sky-city').value.trim();
+    const song=document.getElementById('sky-song').value.trim();
+    // Añade la imagen compartida al grid (funcional localmente)
+    const newItem={user:'Tú',city:city||'Mi ciudad',song:song||'...',url:preview.src};
+    SKY_COMMUNITY.unshift(newItem);
+    buildSkyGrid();
+    formWrap.classList.add('hidden');
+    uploadZ.classList.add('hidden');
+    posted.classList.remove('hidden');
+  });
+  document.getElementById('btn-sky-again').addEventListener('click',()=>{posted.classList.add('hidden');uploadZ.classList.remove('hidden');fileInput.value='';document.getElementById('sky-city').value='';document.getElementById('sky-song').value='';});
+}
+
+/* ─── DATOS DEMO ─── */
+const MOCK_USER = {
+  name:'Juan Diego',initials:'JD',country:'CO',imageUrl:null,source:'Demo',
+  persona:{emoji:'🌙',name:'Noctámbulo Sentimental',desc:'Escuchas de noche, vives en las letras'},
+  badges:[{text:'Demo',cls:'purple'},{text:'Reggaeton Top',cls:'green'}],
+  stats:[{num:'4,820',label:'minutos',sub:'este mes'},{num:'187',label:'artistas',sub:'escuchados'},{num:'62%',label:'en español',sub:'de tu música'},{num:'11pm',label:'hora pico',sub:'escucha nocturna'},{num:'38',label:'top tracks',sub:'último mes'},{num:'7',label:'géneros',sub:'en rotación'}],
+  genres:[{name:'Reggaeton',tier:'top'},{name:'Urbano Latino',tier:'top'},{name:'Pop en Español',tier:'top'},{name:'Lo-Fi',tier:'mid'},{name:'Trap Latino',tier:'mid'},{name:'Salsa',tier:'mid'},{name:'Indie',tier:'low'},{name:'R&B',tier:'low'},{name:'Electrónica',tier:'low'}],
+  weekActivity:[{day:'Lun',mins:42},{day:'Mar',mins:78},{day:'Mié',mins:55},{day:'Jue',mins:91},{day:'Vie',mins:120},{day:'Sáb',mins:143},{day:'Dom',mins:110}],
+  topTracks:[{name:'Hawái',artist:'Maluma',plays:'142 plays',pct:100,emoji:'🌊',img:null},{name:'La Canción',artist:'J Balvin & Bad Bunny',plays:'118 plays',pct:83,emoji:'🎵',img:null},{name:'Tití Me Preguntó',artist:'Bad Bunny',plays:'104 plays',pct:73,emoji:'🐰',img:null},{name:"Creepin'",artist:'Metro Boomin',plays:'89 plays',pct:63,emoji:'🌙',img:null},{name:'Saturno',artist:'Rauw Alejandro',plays:'82 plays',pct:58,emoji:'🪐',img:null},{name:'BZRP Session 52',artist:'Bizarrap',plays:'76 plays',pct:54,emoji:'🔥',img:null},{name:'El Merengue',artist:'Marshmello',plays:'69 plays',pct:49,emoji:'🎶',img:null}],
+  topArtists:[{name:'Bad Bunny',plays:'380 plays',emoji:'🐰',color:'#a78bfa',bg:'rgba(167,139,250,0.15)',img:null},{name:'Rauw Alejandro',plays:'241 plays',emoji:'🪐',color:'#60a5fa',bg:'rgba(96,165,250,0.15)',img:null},{name:'J Balvin',plays:'198 plays',emoji:'🌈',color:'#34d399',bg:'rgba(52,211,153,0.15)',img:null},{name:'Maluma',plays:'172 plays',emoji:'🌊',color:'#fbbf24',bg:'rgba(251,191,36,0.15)',img:null},{name:'Bizarrap',plays:'145 plays',emoji:'🔥',color:'#f87171',bg:'rgba(248,113,113,0.15)',img:null},{name:'Feid',plays:'133 plays',emoji:'✨',color:'#a78bfa',bg:'rgba(167,139,250,0.12)',img:null}],
+};
+
+/* ─── INIT ─── */
+document.addEventListener('DOMContentLoaded', async () => {
+  initStars();
+  initTabs();
+  initDiscoverFilters();
+  initCurioFilters();
+  initSky();
+
+  // ¿Viene de callback de Spotify?
+  const p = new URLSearchParams(window.location.search);
+  if (p.get('code') || p.get('error')) {
+    if (p.get('error')) { window.history.replaceState({},'',window.location.pathname); showScreen('landing'); showError('Acceso cancelado.'); return; }
+    showScreen('loading');
+    document.getElementById('loading-step').textContent='Autenticando con Spotify...';
+    document.getElementById('loading-bar').style.width='15%';
+    try {
+      const token    = await handleSpotifyCallback();
+      document.getElementById('loading-step').textContent='Obteniendo tu música...';
+      document.getElementById('loading-bar').style.width='40%';
+      const userData = await fetchSpotifyData(token);
+      runLoader(LOAD_STEPS_SP,()=>{buildApp(userData);showScreen('app');});
+    } catch(err) {
+      window.history.replaceState({},'',window.location.pathname);
+      showScreen('landing');
+      showError(err.message+' — intenta de nuevo.');
+    }
+    return;
+  }
+
+  // ¿Sesión guardada?
+  if (SPOTIFY_CLIENT_ID) {
+    const savedToken = await getValidToken().catch(()=>null);
+    if (savedToken) {
+      showScreen('loading');
+      try {
+        const userData = await fetchSpotifyData(savedToken);
+        runLoader(LOAD_STEPS_SP,()=>{buildApp(userData);showScreen('app');});
+      } catch { clearTokens(); showScreen('landing'); }
+      return;
+    }
+  }
+
+  showScreen('landing');
+
+  // Conectar con Spotify
+  document.getElementById('btn-connect').addEventListener('click', async ()=>{
+    if (!SPOTIFY_CLIENT_ID) {
+      // Sin Client ID → modo demo
+      document.getElementById('landing-error').textContent='';
+      document.getElementById('landing-error').classList.add('hidden');
+      runLoader(LOAD_STEPS_DEMO,()=>{buildApp(MOCK_USER);showScreen('app');});
+      return;
+    }
+    try { await spotifyLogin(); } catch(e) { showError('No se pudo conectar: '+e.message); }
+  });
+
+  // Mostrar formulario Last.fm
+  document.getElementById('btn-lfm-show').addEventListener('click',()=>{
+    document.getElementById('main-opts').style.display='none';
+    document.getElementById('lfm-form').classList.add('visible');
+    setTimeout(()=>document.getElementById('lfm-user').focus(),50);
+  });
+  document.getElementById('btn-lfm-back').addEventListener('click',()=>{
+    document.getElementById('main-opts').style.display='';
+    document.getElementById('lfm-form').classList.remove('visible');
+  });
+
+  // Conectar con Last.fm
+  document.getElementById('btn-lfm-go').addEventListener('click', async ()=>{
+    const u = document.getElementById('lfm-user').value.trim();
+    if (!u) { document.getElementById('lfm-user').focus(); return; }
+    document.getElementById('landing-error').classList.add('hidden');
+    showScreen('loading');
+    try {
+      const userData = await fetchLastFmData(u);
+      runLoader(LOAD_STEPS_LFM,()=>{buildApp(userData);showScreen('app');});
+    } catch(err) {
+      showScreen('landing');
+      document.getElementById('main-opts').style.display='';
+      document.getElementById('lfm-form').classList.remove('visible');
+      showError(err.message);
+    }
+  });
+  document.getElementById('lfm-user').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('btn-lfm-go').click();});
+
+  // Modo demo
+  document.getElementById('btn-demo').addEventListener('click',()=>{
+    runLoader(LOAD_STEPS_DEMO,()=>{buildApp(MOCK_USER);showScreen('app');});
+  });
+
+  // Logout
+  document.getElementById('btn-logout').addEventListener('click',()=>{
+    clearTokens();
+    document.getElementById('main-opts').style.display='';
+    document.getElementById('lfm-form').classList.remove('visible');
+    document.getElementById('landing-error').classList.add('hidden');
+    showScreen('landing');
+    // Reset nav
+    document.querySelectorAll('.nav-btn').forEach((b,i)=>b.classList.toggle('active',i===0));
+    document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',i===0));
+  });
+});
+</script>
+</body>
+</html>
